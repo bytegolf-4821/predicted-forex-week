@@ -1,0 +1,1 @@
+{"description":"Conservative live paper-forex bot for predicted-forex-week-01 on predicted.gg","engines":{"node":">=22"},"name":"northstar-fx-steady","private":true,"scripts":{"bind":"node bind.mjs","bot":"node bot.mjs"},"type":"module","version":"1.0.0"}
