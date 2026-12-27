@@ -26,7 +26,8 @@
 //   MAX_POSITION_FRAC per-pair cap, default 0.06 (hard ceiling 0.10)
 //   GROSS_CAP_FRAC    gross cap, default 0.18 (hard ceiling 0.30)
 //   POLL_INTERVAL_SEC seconds between ticks, default 60
-//   START_FILLS       fills already made before this run, default 0
+//   START_FILLS       floor for fills already made; startup also counts
+//                     filled fx orders from GET /v1/orders, default 0
 //   DRY_RUN=1         log intended orders, send nothing
 //   ONCE=1            one tick, then exit
 
@@ -354,6 +355,17 @@ async function main() {
     }
   } catch (err) {
     warn(`instruments check failed, keeping configured pairs: ${err.message}`);
+  }
+
+  // Recover the fill count after a restart so the fill-floor assist knows
+  // where the 10-fill gate stands; START_FILLS remains a manual floor.
+  try {
+    const orders = await apiJson(state, '/v1/orders');
+    const filled = (orders.items ?? [])
+      .filter((o) => o.asset_class === ASSET_CLASS && Number(o.filled_qty ?? 0) > 0).length;
+    state.fills = Math.max(state.fills, filled);
+  } catch (err) {
+    warn(`fill count recovery failed, using START_FILLS=${state.fills}: ${err.message}`);
   }
 
   log(`Northstar FX Steady starting: symbols=${state.symbols.join(',')} commit8=${commit8} `
